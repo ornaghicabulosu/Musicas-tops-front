@@ -1,4 +1,5 @@
-const urlBackend = "http://localhost:3000"
+
+const urlBackend = "https://musicas-top-demaize.vercel.app"
 
 const inputTitulo = document.getElementById("titulo")
 const inputArtista = document.getElementById("artista")
@@ -30,17 +31,27 @@ async function cadastrarMusica() {
         duracao: inputDuracao.valueAsNumber
     }
 
-    const resposta = await fetch(`${urlBackend}/cadastrar`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(musica)
-    })
+    try {
+        const resposta = await fetch(`${urlBackend}/cadastrar`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(musica)
+        })
 
-    const respostaTransformada = await resposta.json()
+        const resultado = await resposta.json()
 
-    alert(respostaTransformada.mensagem)
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Erro ao cadastrar música.")
+        }
 
-    window.location.href = "index.html"
+        alert("Música salva com sucesso!")
+
+        window.location.href = "index.html"
+
+    } catch (erro) {
+        alert("Não foi possível salvar a música. Verifique o Backend e a conexão com o banco de dados.")
+        console.error(erro)
+    }
 }
