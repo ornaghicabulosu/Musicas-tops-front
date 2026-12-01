@@ -8,11 +8,17 @@ async function buscarMusicas() {
         const resposta = await fetch(urlBackend)
 
         if (!resposta.ok) {
-            throw new Error("Erro ao buscar músicas.")
+            throw new Error("Erro ao buscar músicas")
         }
 
         const musicas = await resposta.json()
+
         listaMusicas.innerHTML = ""
+
+        if (musicas.length === 0) {
+            listaMusicas.textContent = "Nenhuma música cadastrada."
+            return
+        }
 
         musicas.forEach((musica) => {
             const artigo = document.createElement("article")
@@ -34,7 +40,7 @@ async function buscarMusicas() {
 
             const editar = document.createElement("a")
             editar.className = "editar"
-            editar.href = `editar.html?id=${musica.id}`
+            editar.href = `editar.html?id=${encodeURIComponent(musica.id)}`
             editar.textContent = "Editar"
 
             const apagar = document.createElement("button")
@@ -46,10 +52,6 @@ async function buscarMusicas() {
             artigo.append(titulo, artista, detalhes, acoes)
             listaMusicas.appendChild(artigo)
         })
-
-        if (musicas.length === 0) {
-            listaMusicas.textContent = "Nenhuma música cadastrada."
-        }
 
     } catch (erro) {
         console.error(erro)
@@ -70,7 +72,7 @@ async function apagarMusica(id) {
         const resultado = await resposta.json()
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem || "Erro ao apagar música.")
+            throw new Error(resultado.mensagem || "Erro ao apagar música")
         }
 
         alert(resultado.mensagem)
