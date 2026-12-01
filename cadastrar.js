@@ -6,16 +6,13 @@ const inputArtista = document.getElementById("artista")
 const inputGenero = document.getElementById("genero")
 const inputAno = document.getElementById("ano")
 const inputDuracao = document.getElementById("duracao")
-
 const botaoCadastrar = document.getElementById("botaoCadastrar")
-
-botaoCadastrar.addEventListener("click", cadastrarMusica)
 
 async function cadastrarMusica() {
     if (
-        inputTitulo.value === "" ||
-        inputArtista.value === "" ||
-        inputGenero.value === "" ||
+        inputTitulo.value.trim() === "" ||
+        inputArtista.value.trim() === "" ||
+        inputGenero.value.trim() === "" ||
         inputAno.value === "" ||
         inputDuracao.value === ""
     ) {
@@ -24,14 +21,16 @@ async function cadastrarMusica() {
     }
 
     const musica = {
-        titulo: inputTitulo.value,
-        artista: inputArtista.value,
-        genero: inputGenero.value,
+        titulo: inputTitulo.value.trim(),
+        artista: inputArtista.value.trim(),
+        genero: inputGenero.value.trim(),
         ano: inputAno.valueAsNumber,
         duracao: inputDuracao.valueAsNumber
     }
 
     try {
+        botaoCadastrar.disabled = true
+
         const resposta = await fetch(`${urlBackend}/cadastrar`, {
             method: "POST",
             headers: {
@@ -46,12 +45,15 @@ async function cadastrarMusica() {
             throw new Error(resultado.mensagem || "Erro ao cadastrar música.")
         }
 
-        alert("Música salva com sucesso!")
-
+        alert(resultado.mensagem)
         window.location.href = "index.html"
 
     } catch (erro) {
-        alert("Não foi possível salvar a música. Verifique o Backend e a conexão com o banco de dados.")
         console.error(erro)
+        alert("Não foi possível cadastrar. Verifique se o Backend e o banco estão funcionando.")
+    } finally {
+        botaoCadastrar.disabled = false
     }
 }
+
+botaoCadastrar.addEventListener("click", cadastrarMusica)
