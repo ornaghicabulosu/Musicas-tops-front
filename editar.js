@@ -9,25 +9,25 @@ const inputArtista = document.getElementById("artista")
 const inputGenero = document.getElementById("genero")
 const inputAno = document.getElementById("ano")
 const inputDuracao = document.getElementById("duracao")
+
 const botaoSalvar = document.getElementById("botaoSalvar")
 
 async function buscarMusica() {
-    if (!id) {
-        alert("ID da música não encontrado.")
-        return
-    }
-
     try {
+        if (!id) {
+            throw new Error("ID da música não encontrado")
+        }
+
         const resposta = await fetch(`${urlBackend}/musica/${id}`)
 
         if (!resposta.ok) {
-            throw new Error("Erro ao buscar música.")
+            throw new Error("Erro ao buscar música")
         }
 
         const musica = await resposta.json()
 
         if (!musica) {
-            throw new Error("Música não encontrada.")
+            throw new Error("Música não encontrada")
         }
 
         inputTitulo.value = musica.titulo
@@ -38,7 +38,7 @@ async function buscarMusica() {
 
     } catch (erro) {
         console.error(erro)
-        alert("Não foi possível carregar os dados da música.")
+        alert("Não foi possível carregar essa música.")
     }
 }
 
@@ -74,7 +74,7 @@ async function salvarAlteracoes() {
         const resultado = await resposta.json()
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem || "Erro ao editar música.")
+            throw new Error(resultado.mensagem || "Erro ao editar música")
         }
 
         alert(resultado.mensagem)
