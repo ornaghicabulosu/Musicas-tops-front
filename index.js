@@ -1,85 +1,91 @@
 
-const urlBackend = "https://musicas-top-demaize.vercel.app"
+import express from "express"
+import cors from "cors"
+import mysql2 from "mysql2"
+import "dotenv/config"
 
-const listaMusicas = document.getElementById("listaMusicas")
+const app = express()
 
-async function buscarMusicas() {
-    try {
-        const resposta = await fetch(urlBackend)
+app.use(express.json())
+app.use(cors())
 
-        if (!resposta.ok) {
-            throw new Error("Erro ao buscar músicas.")
+const sql = mysql2.createPool({
+    host: process.env.HOST_BANCO,
+    user: process.env.USUARIO_BANCO,
+    password: process.env.SENHA_BANCO,
+    database: process.env.NOME_BANCO
+})
+
+app.get("/", (request, response) => {
+    sql.query("SELECT * FROM musicas_luizornaghi", (error, data) => {
+        if (error) {
+            console.error(error)
+            return response.status(500).json({ mensagem: "Erro ao buscar músicas." })
         }
 
-        const musicas = await resposta.json()
-        listaMusicas.innerHTML = ""
+        response.json(data)
+    })
+})
 
-        musicas.forEach((musica) => {
-            const artigo = document.createElement("article")
-            artigo.className = "musica"
+app.post("/cadastrar", (request, response) => {
+    const { titulo, artista, genero, ano, duracao } = request.body
 
-            const titulo = document.createElement("h2")
-            titulo.textContent = musica.titulo
+    const comando = "INSERT INTO musicas_luizornaghi (titulo, artista, genero, ano, duracao) VALUES (?, ?, ?, ?, ?)"
 
-            const artista = document.createElement("p")
-            artista.className = "artista"
-            artista.textContent = musica.artista
-
-            const detalhes = document.createElement("p")
-            detalhes.className = "detalhes"
-            detalhes.textContent = `${musica.genero} | ${musica.ano} | ${musica.duracao} min`
-
-            const acoes = document.createElement("div")
-            acoes.className = "acoes"
-
-            const editar = document.createElement("a")
-            editar.className = "editar"
-            editar.href = `editar.html?id=${musica.id}`
-            editar.textContent = "Editar"
-
-            const apagar = document.createElement("button")
-            apagar.className = "apagar"
-            apagar.textContent = "Apagar"
-            apagar.addEventListener("click", () => apagarMusica(musica.id))
-
-            acoes.append(editar, apagar)
-            artigo.append(titulo, artista, detalhes, acoes)
-            listaMusicas.appendChild(artigo)
-        })
-
-        if (musicas.length === 0) {
-            listaMusicas.textContent = "Nenhuma música cadastrada."
+    sql.query(comando, [titulo, artista, genero, ano, duracao], (error) => {
+        if (error) {
+            console.error(error)
+            return response.status(500).json({ mensagem: "Erro ao cadastrar música." })
         }
 
-    } catch (erro) {
-        console.error(erro)
-        listaMusicas.textContent = "Não foi possível carregar as músicas. Verifique o Backend."
-    }
-}
+        response.status(201).json({ mensagem: "Música cadastrada com sucesso!" })
+    })
+})
 
-async function apagarMusica(id) {
-    const confirmou = confirm("Tem certeza que quer apagar essa música?")
+app.delete("/apagar/:id", (request, response) => {
+    const { id } = request.params
 
-    if (!confirmou) return
-
-    try {
-        const resposta = await fetch(`${urlBackend}/apagar/${id}`, {
-            method: "DELETE"
-        })
-
-        const resultado = await resposta.json()
-
-        if (!resposta.ok) {
-            throw new Error(resultado.mensagem || "Erro ao apagar música.")
+    sql.query("DELETE FROM musicas_luizornaghi WHERE id = ?", [id], (error) => {
+        if (error) {
+            console.error(error)
+            return response.status(500).json({ mensagem: "Erro ao apagar música." })
         }
 
-        alert(resultado.mensagem)
-        await buscarMusicas()
+        response.json({ mensagem: "Música apagada com sucesso!" })
+    })
+})
 
-    } catch (erro) {
-        console.error(erro)
-        alert("Não foi possível apagar a música.")
-    }
-}
+app.get("/musica/:id", (request, response) => {
+    const { id } = request.params
 
-buscarMusicas()
+    sql.query("SELECT * FROM musicas_luizornaghi WHERE id = ?", [id], (error, data) => {
+        if (error) {
+            console.error(error)
+            return response.status(500).json({ mensagem: "Erro ao buscar música." })
+        }
+
+        if (data.length === 0) {
+            return response.status(404).json({ mensagem: "Música não encontrada." })
+        }
+
+        response.json(data[0])
+    })
+})
+
+app.put("/editar/:id", (request, response) => {
+    const { id } = request.params
+    const { titulo, artista, genero, ano, duracao } = request.body
+
+    const comando = "UPDATE musicas_luizornaghi SET titulo = ?, artista = ?, genero = ?, ano = ?, duracao = ? WHERE id = ?"
+
+    sql.query(comando, [titulo, artista, genero, ano, duracao, id], (error) => {
+        if (error) {
+            console.error(error)
+            return response.status(500).json({ mensagem: "Erro ao editar música." })
+        }
+
+        response.json({ mensagem: "Música alterada com sucesso!" })
+    })
+})
+
+export default app
