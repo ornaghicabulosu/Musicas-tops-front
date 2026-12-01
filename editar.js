@@ -1,4 +1,5 @@
-const urlBackend = "http://localhost:3000"
+
+const urlBackend = "https://musicas-top-demaize.vercel.app"
 
 const parametros = new URLSearchParams(window.location.search)
 const id = parametros.get("id")
@@ -8,29 +9,44 @@ const inputArtista = document.getElementById("artista")
 const inputGenero = document.getElementById("genero")
 const inputAno = document.getElementById("ano")
 const inputDuracao = document.getElementById("duracao")
-
 const botaoSalvar = document.getElementById("botaoSalvar")
 
 async function buscarMusica() {
-    const resposta = await fetch(`${urlBackend}/musica/${id}`)
-    const musica = await resposta.json()
+    if (!id) {
+        alert("ID da música não encontrado.")
+        return
+    }
 
-    inputTitulo.value = musica.titulo
-    inputArtista.value = musica.artista
-    inputGenero.value = musica.genero
-    inputAno.value = musica.ano
-    inputDuracao.value = musica.duracao
+    try {
+        const resposta = await fetch(`${urlBackend}/musica/${id}`)
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao buscar música.")
+        }
+
+        const musica = await resposta.json()
+
+        if (!musica) {
+            throw new Error("Música não encontrada.")
+        }
+
+        inputTitulo.value = musica.titulo
+        inputArtista.value = musica.artista
+        inputGenero.value = musica.genero
+        inputAno.value = musica.ano
+        inputDuracao.value = musica.duracao
+
+    } catch (erro) {
+        console.error(erro)
+        alert("Não foi possível carregar os dados da música.")
+    }
 }
-
-buscarMusica()
-
-botaoSalvar.addEventListener("click", salvarAlteracoes)
 
 async function salvarAlteracoes() {
     if (
-        inputTitulo.value === "" ||
-        inputArtista.value === "" ||
-        inputGenero.value === "" ||
+        inputTitulo.value.trim() === "" ||
+        inputArtista.value.trim() === "" ||
+        inputGenero.value.trim() === "" ||
         inputAno.value === "" ||
         inputDuracao.value === ""
     ) {
@@ -39,24 +55,37 @@ async function salvarAlteracoes() {
     }
 
     const musica = {
-        titulo: inputTitulo.value,
-        artista: inputArtista.value,
-        genero: inputGenero.value,
+        titulo: inputTitulo.value.trim(),
+        artista: inputArtista.value.trim(),
+        genero: inputGenero.value.trim(),
         ano: inputAno.valueAsNumber,
         duracao: inputDuracao.valueAsNumber
     }
 
-    const resposta = await fetch(`${urlBackend}/editar/${id}`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(musica)
-    })
+    try {
+        const resposta = await fetch(`${urlBackend}/editar/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(musica)
+        })
 
-    const respostaTransformada = await resposta.json()
+        const resultado = await resposta.json()
 
-    alert(respostaTransformada.mensagem)
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Erro ao editar música.")
+        }
 
-    window.location.href = "index.html"
+        alert(resultado.mensagem)
+        window.location.href = "index.html"
+
+    } catch (erro) {
+        console.error(erro)
+        alert("Não foi possível salvar as alterações.")
+    }
 }
+
+botaoSalvar.addEventListener("click", salvarAlteracoes)
+
+buscarMusica()
